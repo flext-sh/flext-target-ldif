@@ -1,4 +1,4 @@
-# AUTO-GENERATED FILE — Regenerate with: make gen
+# AUTO-GENERATED FILE — Regenerate with: make check
 """Singer LDIF target protocols for FLEXT ecosystem.
 
 The 6 inner ``TargetLdif.*`` Protocol classes that previously lived here had
