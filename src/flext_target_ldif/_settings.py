@@ -13,12 +13,13 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING, Annotated
 
 from flext_meltano import FlextMeltanoSettings, m
+from pydantic_settings import SettingsConfigDict
 
 
 class FlextTargetLdifSettings(FlextMeltanoSettings):
     """LDIF target settings; fields under ``settings.TargetLdif.*``."""
 
-    model_config = m.SettingsConfigDict(
+    model_config = SettingsConfigDict(
         env_prefix="FLEXT_TARGET_LDIF_",
         env_nested_delimiter="__",
         extra="ignore",
