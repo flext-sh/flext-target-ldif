@@ -15,12 +15,9 @@ if TYPE_CHECKING:
     from flext_target_ldif._protocols.config import FlextTargetLdifProtocolsConfig
 
 
-__all__: tuple[str, ...] = ("FlextTargetLdifProtocolsConfig",)
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextTargetLdifProtocolsConfig": ".config",
+}
+__all__ = ("FlextTargetLdifProtocolsConfig",)
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {"FlextTargetLdifProtocolsConfig": ".config"},
-    public_exports=__all__,
-    deferred_members=("FlextTargetLdifProtocolsConfig",),
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)
