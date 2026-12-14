@@ -7,9 +7,12 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
-from flext_target_ldif import FlextTargetLdifService
+import flext_target_ldif
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 class FlextTargetLdifCli:
@@ -27,7 +30,7 @@ class FlextTargetLdifCli:
 
         """
         _ = cls
-        exit_code: int = FlextTargetLdifService().cli_main(args)
+        exit_code: int = flext_target_ldif.FlextTargetLdifService().cli_main(args)
         return exit_code
 
 

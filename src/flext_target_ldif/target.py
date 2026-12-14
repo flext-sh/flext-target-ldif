@@ -11,7 +11,8 @@ from collections.abc import MutableMapping
 from pathlib import Path
 from typing import TYPE_CHECKING, override
 
-from flext_target_ldif import FlextTargetLdifSettings, FlextTargetLdifSink, main, t
+import flext_target_ldif
+from flext_target_ldif import FlextTargetLdifSink, t
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -64,12 +65,12 @@ class FlextTargetLdif:
     @property
     def cli(self) -> Callable[..., int]:
         """The CLI entry point for this target."""
-        return main
+        return flext_target_ldif.main
 
     @property
     def config_jsonschema(self) -> t.JsonMapping:
         """The JSON schema for configuration."""
-        return FlextTargetLdifSettings.model_json_schema()
+        return flext_target_ldif.FlextTargetLdifSettings.model_json_schema()
 
     @property
     def default_sink_class(self) -> type[FlextTargetLdifSink]:
@@ -134,7 +135,9 @@ class FlextTargetLdif:
         # NOTE (multi-agent): mro-rn88 — wrap under the TargetLdif namespace so the
         # domain
         # validator runs (a flat dict is dropped by extra="ignore").
-        FlextTargetLdifSettings.model_validate({"TargetLdif": filtered_config})
+        flext_target_ldif.FlextTargetLdifSettings.model_validate({
+            "TargetLdif": filtered_config
+        })
 
 
 __all__: list[str] = ["FlextTargetLdif"]
