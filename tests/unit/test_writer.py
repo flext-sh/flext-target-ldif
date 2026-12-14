@@ -49,9 +49,10 @@ class TestsFlextTargetLdifWriter:
         tests.tm.ok(close_result)
 
     @staticmethod
-    def test_open_failure() -> None:
+    def test_open_failure(tmp_path: Path) -> None:
         """Test file opening failure."""
-        invalid_path = Path("/nonexistent/directory/test.ldif")
+        invalid_path = tmp_path / "test.ldif"
+        invalid_path.mkdir()
         writer = FlextTargetLdifWriter(output_file=invalid_path)
         result = writer.open()
         tests.tm.fail(result)
@@ -76,21 +77,17 @@ class TestsFlextTargetLdifWriter:
         tests.tm.ok(result)
 
     # NOTE (multi-agent): no-mock rewrite — close() failure is exercised through a
-    # REAL filesystem failure (output directory made unwritable) instead of the old
+    # REAL filesystem failure (output path is a directory) instead of the old
     # patched pathlib.Path.open returning a Mock whose close() raised.
     @staticmethod
-    def test_close_failure_when_output_directory_unwritable(
+    def test_close_failure_when_output_is_directory(
         tmp_path: Path,
     ) -> None:
-        """close() reports failure when the output directory is not writable."""
-        readonly_dir = tmp_path / "readonly"
-        readonly_dir.mkdir()
-        writer = FlextTargetLdifWriter(output_file=readonly_dir / "out.ldif")
-        readonly_dir.chmod(0o555)
-        try:
-            result = writer.close()
-        finally:
-            readonly_dir.chmod(0o755)
+        """close() reports failure when the output path is a directory."""
+        output_file = tmp_path / "out.ldif"
+        output_file.mkdir()
+        writer = FlextTargetLdifWriter(output_file=output_file)
+        result = writer.close()
         tests.tm.fail(result)
         if result.error is not None and "Failed to close LDIF file" not in result.error:
             msg = f"Expected {'Failed to close LDIF file'} in {result.error}"
