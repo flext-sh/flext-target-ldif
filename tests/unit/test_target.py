@@ -10,12 +10,14 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
+import flext_infra
+
 import flext_target_ldif
 import tests
 from tests import c
 
 
-@c.Tests.MARK.usefixtures("isolate_working_directory")
+@flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("isolate_working_directory")
 class TestsFlextTargetLdifTarget:
     """Test FlextTargetLdifSettings value object."""
 
@@ -53,7 +55,9 @@ class TestsFlextTargetLdifTarget:
         tests.tm.that(first.attribute_mapping is first.ldif_options, eq=False)
 
     @staticmethod
-    @c.Tests.MARK.parametrize("field", ["attribute_mapping", "ldif_options"])
+    @flext_infra.FlextInfraTestRunner.nodes.mark.parametrize(
+        "field", ["attribute_mapping", "ldif_options"]
+    )
     def test_mapping_fields_preserve_string_validation(field: str) -> None:
         """Both mappings retain string values and reject invalid nested values."""
         payload = {"TargetLdif": {field: {"source": "destination"}}}
@@ -61,7 +65,7 @@ class TestsFlextTargetLdifTarget:
         tests.tm.that(
             settings.TargetLdif.model_dump()[field], eq={"source": "destination"}
         )
-        with tests.u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             flext_target_ldif.FlextTargetLdifSettings.model_validate({
                 "TargetLdif": {field: {"source": []}},
             })
@@ -94,7 +98,7 @@ class TestsFlextTargetLdifTarget:
     @staticmethod
     def test_config_validation_empty_output_file() -> None:
         """Empty output file is rejected at construction by the domain validator."""
-        with tests.u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             c.ValidationError, match="Output file cannot be empty"
         ):
             flext_target_ldif.FlextTargetLdifSettings.model_validate({
@@ -104,7 +108,7 @@ class TestsFlextTargetLdifTarget:
     @staticmethod
     def test_config_validation_empty_dn_template() -> None:
         """Empty DN template is rejected at construction by the domain validator."""
-        with tests.u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             c.ValidationError, match="DN template cannot be empty"
         ):
             flext_target_ldif.FlextTargetLdifSettings.model_validate({
@@ -114,7 +118,7 @@ class TestsFlextTargetLdifTarget:
     @staticmethod
     def test_config_validation_invalid_line_length() -> None:
         """Test validation with invalid line length."""
-        with tests.u.Tests.raises(c.ValidationError):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(c.ValidationError):
             flext_target_ldif.FlextTargetLdifSettings.model_validate({
                 "TargetLdif": {"output_file": "test.ldif", "line_length": 0},
             })
@@ -152,14 +156,18 @@ class TestsFlextTargetLdifTarget:
     def test_target_validate_config_missing_output_file() -> None:
         """Test settings validation with missing output file."""
         target = flext_target_ldif.FlextTargetLdif()
-        with tests.u.Tests.raises(ValueError, match="Output file is required"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="Output file is required"
+        ):
             target.validate_config(config={"schema_validation": True})
 
     @staticmethod
     def test_target_validate_config_invalid_output_file() -> None:
         """Test settings validation with invalid output file."""
         target = flext_target_ldif.FlextTargetLdif()
-        with tests.u.Tests.raises(ValueError, match="Output file cannot be empty"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="Output file cannot be empty"
+        ):
             target.validate_config(
                 config={"output_file": "", "schema_validation": True},
             )
@@ -168,7 +176,9 @@ class TestsFlextTargetLdifTarget:
     def test_target_validate_config_invalid_dn_template() -> None:
         """Test settings validation with invalid DN template."""
         target = flext_target_ldif.FlextTargetLdif()
-        with tests.u.Tests.raises(ValueError, match="DN template cannot be empty"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="DN template cannot be empty"
+        ):
             target.validate_config(
                 config={
                     "output_file": "test.ldif",
@@ -178,7 +188,7 @@ class TestsFlextTargetLdifTarget:
             )
 
 
-@c.Tests.MARK.usefixtures("isolate_working_directory")
+@flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("isolate_working_directory")
 class TestsFlextTargetLdifTargetLifecycle:
     """Lifecycle, CLI, and end-to-end behavior tests for the LDIF target."""
 
@@ -365,14 +375,16 @@ class TestsFlextTargetLdifTargetLifecycle:
     @staticmethod
     def test_error_handling_integration() -> None:
         """Test error handling across the system."""
-        with tests.u.Tests.raises(
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
             c.ValidationError, match="Output file cannot be empty"
         ):
             flext_target_ldif.FlextTargetLdifSettings.model_validate({
                 "TargetLdif": {"output_file": ""}
             })
         target = flext_target_ldif.FlextTargetLdif()
-        with tests.u.Tests.raises(ValueError, match="Output file cannot be empty"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="Output file cannot be empty"
+        ):
             target.validate_config(config={"output_file": ""})
 
     @staticmethod

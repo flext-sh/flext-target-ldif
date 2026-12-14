@@ -15,6 +15,8 @@ import tempfile
 from pathlib import Path
 from typing import Final
 
+import flext_infra
+
 import tests
 from tests import FlextTargetLdifWriter, c
 
@@ -22,7 +24,7 @@ EXPECTED_WRAPPED_LINE_LENGTH: Final[int] = 20
 CUSTOM_LINE_LENGTH: Final[int] = 100
 
 
-@c.Tests.MARK.usefixtures("isolate_working_directory")
+@flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("isolate_working_directory")
 class TestsFlextTargetLdifWriter:
     """Test FlextTargetLdifWriter initialization."""
 
@@ -138,7 +140,9 @@ class TestsFlextTargetLdifWriter:
                 ctx_writer.write_record({"uid": "jdoe", "cn": "John Doe"})
                 _raise_test_exception()
 
-        with tests.u.Tests.raises(ValueError, match="Test exception"):
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            ValueError, match="Test exception"
+        ):
             _write_then_raise()
         writer = writer_holder[0]
         tests.tm.that(writer.record_count, eq=1)
@@ -168,7 +172,7 @@ class TestsFlextTargetLdifWriter:
             tests.tm.reject(msg)
 
 
-@c.Tests.MARK.usefixtures("isolate_working_directory")
+@flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("isolate_working_directory")
 class TestsFlextTargetLdifWriterOutput:
     """Writer output formatting tests: DN generation, folding, and encoding."""
 
@@ -494,7 +498,7 @@ class TestsFlextTargetLdifWriterOutput:
         tests.tm.that(content, lacks="# Generated on:")
 
 
-@c.Tests.MARK.usefixtures("isolate_working_directory")
+@flext_infra.FlextInfraTestRunner.nodes.mark.usefixtures("isolate_working_directory")
 class TestsFlextTargetLdifWriterDn:
     """DN generation tests for the LDIF writer."""
 
@@ -519,7 +523,9 @@ class TestsFlextTargetLdifWriterDn:
             dn_template="uid={uid},ou={department},dc=example,dc=com",
         )
         record = {"uid": "jdoe"}
-        with tests.u.Tests.raises(tests.FlextTargetLdifWriterError) as exc_info:
+        with flext_infra.FlextInfraTestRunner.nodes.raises(
+            tests.FlextTargetLdifWriterError
+        ) as exc_info:
             writer.generate_dn(record)
         if "Missing required field for DN generation" not in str(exc_info.value):
             expected = "Missing required field for DN generation"
