@@ -9,7 +9,7 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from typing import Annotated, ClassVar
+from typing import TYPE_CHECKING, Annotated, ClassVar
 
 from flext_meltano import FlextMeltanoTargetServiceBase
 
@@ -28,7 +28,23 @@ class FlextTargetLdifService(FlextMeltanoTargetServiceBase):
     )
 
 
-target_ldif: FlextTargetLdifService = FlextTargetLdifService.fetch_global()
-"""Shared FlextTargetLdifService facade instance."""
+if TYPE_CHECKING:
+    target_ldif: FlextTargetLdifService
+
+
+def __getattr__(name: str) -> FlextTargetLdifService:
+    """Resolve the target_ldif singleton only when it is read.
+
+    Returns:
+        The validated process-wide singleton.
+
+    Raises:
+        AttributeError: For any other name.
+
+    """
+    if name == "target_ldif":
+        return FlextTargetLdifService.fetch_global()
+    raise AttributeError(name)
+
 
 __all__: list[str] = ["FlextTargetLdifService", "target_ldif"]
