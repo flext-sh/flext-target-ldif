@@ -6,14 +6,18 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import MutableMapping, Sequence
 from pathlib import Path
-from typing import override
+from typing import TYPE_CHECKING, override
 
 import flext_meltano
 from flext_meltano import u
 
-from flext_target_ldif import FlextTargetLdifSink, c, p, t
+from flext_target_ldif import FlextTargetLdifSink, c, t
+
+if TYPE_CHECKING:
+    from collections.abc import MutableMapping, Sequence
+
+    from flext_target_ldif import p
 
 
 class FlextTargetLdifServiceRuntime:

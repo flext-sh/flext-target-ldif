@@ -6,12 +6,17 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from flext_meltano import u
 
-from flext_target_ldif import FlextTargetLdifWriter, c, p, t
+import flext_target_ldif
+from flext_target_ldif import FlextTargetLdifWriter, p, t
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 class FlextTargetLdifSink:
@@ -140,19 +145,19 @@ class FlextTargetLdifSink:
         if self._output_file is None:
             output_path_raw = self._config.get(
                 "output_path",
-                c.TargetLdif.DEFAULT_OUTPUT_PATH,
+                flext_target_ldif.c.TargetLdif.DEFAULT_OUTPUT_PATH,
             )
             output_path_str = (
                 output_path_raw
                 if isinstance(output_path_raw, str)
-                else c.TargetLdif.DEFAULT_OUTPUT_PATH
+                else flext_target_ldif.c.TargetLdif.DEFAULT_OUTPUT_PATH
             )
             output_path = Path(output_path_str)
             safe_name = "".join(
                 ch for ch in self.stream_name if ch.isalnum() or ch in "-_"
             ).strip()
             if not safe_name:
-                safe_name = c.ProcessingMode.STREAM
+                safe_name = flext_target_ldif.c.ProcessingMode.STREAM
             filename = f"{safe_name}.ldif"
             self._output_file = output_path / filename
         return self._output_file

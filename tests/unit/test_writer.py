@@ -15,7 +15,8 @@ import tempfile
 from pathlib import Path
 from typing import Final
 
-from tests import FlextTargetLdifWriter, FlextTargetLdifWriterError, c, tm, u
+import tests
+from tests import FlextTargetLdifWriter, c
 
 EXPECTED_WRAPPED_LINE_LENGTH: Final[int] = 20
 CUSTOM_LINE_LENGTH: Final[int] = 100
@@ -33,7 +34,7 @@ class TestsFlextTargetLdifWriter:
             writer = FlextTargetLdifWriter(output_file=test_file)
             if writer.output_file != Path(test_file):
                 msg = f"Expected {Path(test_file)}, got {writer.output_file}"
-                tm.reject(msg)
+                tests.tm.reject(msg)
 
     @staticmethod
     def test_open_success(tmp_path: Path) -> None:
@@ -41,9 +42,9 @@ class TestsFlextTargetLdifWriter:
         output_file = tmp_path / "test.ldif"
         writer = FlextTargetLdifWriter(output_file=output_file)
         result = writer.open()
-        tm.ok(result)
+        tests.tm.ok(result)
         close_result = writer.close()
-        tm.ok(close_result)
+        tests.tm.ok(close_result)
 
     @staticmethod
     def test_open_failure() -> None:
@@ -51,10 +52,10 @@ class TestsFlextTargetLdifWriter:
         invalid_path = Path("/nonexistent/directory/test.ldif")
         writer = FlextTargetLdifWriter(output_file=invalid_path)
         result = writer.open()
-        tm.fail(result)
+        tests.tm.fail(result)
         if result.error is not None and "Failed to open LDIF file" not in result.error:
             msg = f"Expected {'Failed to open LDIF file'} in {result.error}"
-            tm.reject(msg)
+            tests.tm.reject(msg)
 
     @staticmethod
     def test_close_success(tmp_path: Path) -> None:
@@ -63,14 +64,14 @@ class TestsFlextTargetLdifWriter:
         writer = FlextTargetLdifWriter(output_file=output_file)
         writer.open()
         result = writer.close()
-        tm.ok(result)
+        tests.tm.ok(result)
 
     @staticmethod
     def test_close_when_not_open() -> None:
         """Test closing when file is not open."""
         writer = FlextTargetLdifWriter()
         result = writer.close()
-        tm.ok(result)
+        tests.tm.ok(result)
 
     # NOTE (multi-agent): no-mock rewrite — close() failure is exercised through a
     # REAL filesystem failure (output directory made unwritable) instead of the old
@@ -88,10 +89,10 @@ class TestsFlextTargetLdifWriter:
             result = writer.close()
         finally:
             readonly_dir.chmod(0o755)
-        tm.fail(result)
+        tests.tm.fail(result)
         if result.error is not None and "Failed to close LDIF file" not in result.error:
             msg = f"Expected {'Failed to close LDIF file'} in {result.error}"
-            tm.reject(msg)
+            tests.tm.reject(msg)
 
     @staticmethod
     def test_custom_dn_template() -> None:
@@ -101,7 +102,7 @@ class TestsFlextTargetLdifWriter:
         dn = writer.generate_dn(record)
         if dn != "cn=John Doe,ou=people,dc=test,dc=org":
             msg = f"Expected {'cn=John Doe,ou=people,dc=test,dc=org'}, got {dn}"
-            tm.reject(msg)
+            tests.tm.reject(msg)
 
     @staticmethod
     def test_context_manager_usage(tmp_path: Path) -> None:
@@ -110,15 +111,15 @@ class TestsFlextTargetLdifWriter:
         record = {"uid": "jdoe", "cn": "John Doe"}
         with FlextTargetLdifWriter(output_file=output_file) as writer:
             result = writer.write_record(record)
-            tm.ok(result)
-            tm.that(writer.record_count, eq=1)
-        tm.that(writer.record_count, eq=1)
+            tests.tm.ok(result)
+            tests.tm.that(writer.record_count, eq=1)
+        tests.tm.that(writer.record_count, eq=1)
         content = output_file.read_text(encoding="utf-8")
         if "dn: uid=jdoe,ou=users,dc=example,dc=com" not in content:
             msg: str = (
                 f"Expected {'dn: uid=jdoe,ou=users,dc=example,dc=com'} in {content}"
             )
-            tm.reject(msg)
+            tests.tm.reject(msg)
 
     @staticmethod
     def test_context_manager_exception_handling(tmp_path: Path) -> None:
@@ -137,22 +138,22 @@ class TestsFlextTargetLdifWriter:
                 ctx_writer.write_record({"uid": "jdoe", "cn": "John Doe"})
                 _raise_test_exception()
 
-        with u.Tests.raises(ValueError, match="Test exception"):
+        with tests.u.Tests.raises(ValueError, match="Test exception"):
             _write_then_raise()
         writer = writer_holder[0]
-        tm.that(writer.record_count, eq=1)
-        tm.that(output_file.read_text(encoding="utf-8"), has="uid: jdoe")
+        tests.tm.that(writer.record_count, eq=1)
+        tests.tm.that(output_file.read_text(encoding="utf-8"), has="uid: jdoe")
 
     @staticmethod
     def test_record_count_property(tmp_path: Path) -> None:
         """Test record_count property."""
         output_file = tmp_path / "test.ldif"
         writer = FlextTargetLdifWriter(output_file=output_file)
-        tm.that(writer.record_count, eq=0)
+        tests.tm.that(writer.record_count, eq=0)
         writer.write_record({"uid": "user1", "cn": "User One"})
-        tm.that(writer.record_count, eq=1)
+        tests.tm.that(writer.record_count, eq=1)
         writer.write_record({"uid": "user2", "cn": "User Two"})
-        tm.that(writer.record_count, eq=c.Tests.EXPECTED_BULK_SIZE)
+        tests.tm.that(writer.record_count, eq=c.Tests.EXPECTED_BULK_SIZE)
         writer.close()
 
     @staticmethod
@@ -164,7 +165,7 @@ class TestsFlextTargetLdifWriter:
         writer.close()
         if writer.record_count != 1:
             msg = f"Expected {1}, got {writer.record_count}"
-            tm.reject(msg)
+            tests.tm.reject(msg)
 
 
 @c.Tests.MARK.usefixtures("isolate_working_directory")
@@ -177,23 +178,23 @@ class TestsFlextTargetLdifWriterOutput:
         writer = FlextTargetLdifWriter()
         if writer.output_file != Path("output.ldif"):
             msg = f"Expected {Path('output.ldif')}, got {writer.output_file}"
-            tm.reject(msg)
-        tm.that(writer.ldif_options, eq={})
+            tests.tm.reject(msg)
+        tests.tm.that(writer.ldif_options, eq={})
         expected_dn = "uid={uid},ou=users,dc=example,dc=com"
         if writer.dn_template != expected_dn:
             msg = f"Expected {expected_dn!r}, got {writer.dn_template}"
-            tm.reject(msg)
-        tm.that(writer.attribute_mapping, eq={})
+            tests.tm.reject(msg)
+        tests.tm.that(writer.attribute_mapping, eq={})
         if writer.schema != {}:
             msg = f"Expected {{}}, got {writer.schema}"
-            tm.reject(msg)
-        tm.that(writer.line_length, eq=78)
+            tests.tm.reject(msg)
+        tests.tm.that(writer.line_length, eq=78)
         if writer.base64_encode:
             msg = f"Expected False, got {writer.base64_encode}"
-            tm.reject(msg)
+            tests.tm.reject(msg)
         if not writer.include_timestamps:
             msg = f"Expected True, got {writer.include_timestamps}"
-            tm.reject(msg)
+            tests.tm.reject(msg)
 
     @staticmethod
     def test_init_with_custom_values() -> None:
@@ -217,22 +218,22 @@ class TestsFlextTargetLdifWriterOutput:
             )
             if writer.output_file != output_file:
                 msg = f"Expected {output_file}, got {writer.output_file}"
-                tm.reject(msg)
-            tm.that(writer.ldif_options, eq=ldif_options)
+                tests.tm.reject(msg)
+            tests.tm.that(writer.ldif_options, eq=ldif_options)
             if writer.dn_template != dn_template:
                 msg = f"Expected {dn_template}, got {writer.dn_template}"
-                tm.reject(msg)
-            tm.that(writer.attribute_mapping, eq=attribute_mapping)
+                tests.tm.reject(msg)
+            tests.tm.that(writer.attribute_mapping, eq=attribute_mapping)
             if writer.schema != schema:
                 msg = f"Expected {schema}, got {writer.schema}"
-                tm.reject(msg)
-            tm.that(writer.line_length, eq=100)
+                tests.tm.reject(msg)
+            tests.tm.that(writer.line_length, eq=100)
             if not writer.base64_encode:
                 msg = f"Expected True, got {writer.base64_encode}"
-                tm.reject(msg)
+                tests.tm.reject(msg)
             if writer.include_timestamps:
                 msg = f"Expected False, got {writer.include_timestamps}"
-                tm.reject(msg)
+                tests.tm.reject(msg)
 
     @staticmethod
     def test_write_simple_record(tmp_path: Path) -> None:
@@ -241,23 +242,23 @@ class TestsFlextTargetLdifWriterOutput:
         writer = FlextTargetLdifWriter(output_file=output_file)
         record = {"uid": "jdoe", "cn": "John Doe", "mail": "john@example.com"}
         result = writer.write_record(record)
-        tm.ok(result)
+        tests.tm.ok(result)
         if writer.record_count != 1:
             msg = f"Expected {1}, got {writer.record_count}"
-            tm.reject(msg)
+            tests.tm.reject(msg)
         writer.close()
         content = output_file.read_text(encoding="utf-8")
         if "version: 1" not in content:
             msg = f"Expected {'version: 1'} in {content}"
-            tm.reject(msg)
-        tm.that(content, has="dn: uid=jdoe,ou=users,dc=example,dc=com")
+            tests.tm.reject(msg)
+        tests.tm.that(content, has="dn: uid=jdoe,ou=users,dc=example,dc=com")
         if "uid: jdoe" not in content:
             msg = f"Expected {'uid: jdoe'} in {content}"
-            tm.reject(msg)
-        tm.that(content, has="cn: John Doe")
+            tests.tm.reject(msg)
+        tests.tm.that(content, has="cn: John Doe")
         if "mail: john@example.com" not in content:
             msg = f"Expected {'mail: john@example.com'} in {content}"
-            tm.reject(msg)
+            tests.tm.reject(msg)
 
     @staticmethod
     def test_write_record_with_attribute_mapping(tmp_path: Path) -> None:
@@ -274,8 +275,8 @@ class TestsFlextTargetLdifWriterOutput:
         content = output_file.read_text(encoding="utf-8")
         if "cn: John Doe" not in content:
             msg = f"Expected {'cn: John Doe'} in {content}"
-            tm.reject(msg)
-        tm.that(content, has="mail: john@example.com")
+            tests.tm.reject(msg)
+        tests.tm.that(content, has="mail: john@example.com")
 
     @staticmethod
     def test_write_record_auto_open(tmp_path: Path) -> None:
@@ -284,8 +285,8 @@ class TestsFlextTargetLdifWriterOutput:
         writer = FlextTargetLdifWriter(output_file=output_file)
         record = {"uid": "jdoe", "cn": "John Doe"}
         result = writer.write_record(record)
-        tm.ok(result)
-        tm.that(writer.record_count, eq=1)
+        tests.tm.ok(result)
+        tests.tm.that(writer.record_count, eq=1)
         writer.close()
 
     @staticmethod
@@ -296,10 +297,10 @@ class TestsFlextTargetLdifWriterOutput:
         )
         record = {"cn": "John Doe", "mail": "john@example.com"}
         result = writer.write_record(record)
-        tm.fail(result)
+        tests.tm.fail(result)
         if result.error is not None and "Failed to write record" not in result.error:
             msg = f"Expected {'Failed to write record'} in {result.error}"
-            tm.reject(msg)
+            tests.tm.reject(msg)
 
     @staticmethod
     def test_write_multiple_records(tmp_path: Path) -> None:
@@ -313,52 +314,52 @@ class TestsFlextTargetLdifWriterOutput:
         ]
         for record in records:
             result = writer.write_record(record)
-            tm.ok(result)
+            tests.tm.ok(result)
         if writer.record_count != c.Tests.EXPECTED_DATA_COUNT:
             msg = f"Expected {3}, got {writer.record_count}"
-            tm.reject(msg)
+            tests.tm.reject(msg)
         writer.close()
         content = output_file.read_text(encoding="utf-8")
         if "dn: uid=jdoe,ou=users,dc=example,dc=com" not in content:
             msg = f"Expected {'dn: uid=jdoe,ou=users,dc=example,dc=com'} in {content}"
-            tm.reject(msg)
-        tm.that(content, has="dn: uid=jsmith,ou=users,dc=example,dc=com")
+            tests.tm.reject(msg)
+        tests.tm.that(content, has="dn: uid=jsmith,ou=users,dc=example,dc=com")
         if "dn: uid=bob,ou=users,dc=example,dc=com" not in content:
             msg = f"Expected {'dn: uid=bob,ou=users,dc=example,dc=com'} in {content}"
-            tm.reject(msg)
+            tests.tm.reject(msg)
 
     @staticmethod
     def testneeds_base64_encoding_space_start() -> None:
         """Test detection of values that start with space."""
         writer = FlextTargetLdifWriter()
-        tm.that(writer.needs_base64_encoding(" starts with space"))
+        tests.tm.that(writer.needs_base64_encoding(" starts with space"))
 
     @staticmethod
     def testneeds_base64_encoding_colon_start() -> None:
         """Test detection of values that start with colon."""
         writer = FlextTargetLdifWriter()
-        tm.that(writer.needs_base64_encoding(":starts with colon"))
+        tests.tm.that(writer.needs_base64_encoding(":starts with colon"))
 
     @staticmethod
     def testneeds_base64_encoding_non_ascii() -> None:
         """Test detection of non-ASCII values."""
         writer = FlextTargetLdifWriter()
-        tm.that(writer.needs_base64_encoding("José"))
-        tm.that(writer.needs_base64_encoding("中文"))
+        tests.tm.that(writer.needs_base64_encoding("José"))
+        tests.tm.that(writer.needs_base64_encoding("中文"))
 
     @staticmethod
     def testneeds_base64_encoding_newlines() -> None:
         """Test detection of values with newlines."""
         writer = FlextTargetLdifWriter()
-        tm.that(writer.needs_base64_encoding("line1\nline2"))
-        tm.that(writer.needs_base64_encoding("line1\rline2"))
+        tests.tm.that(writer.needs_base64_encoding("line1\nline2"))
+        tests.tm.that(writer.needs_base64_encoding("line1\rline2"))
 
     @staticmethod
     def testneeds_base64_encoding_normal_value() -> None:
         """Test normal ASCII values don't need encoding."""
         writer = FlextTargetLdifWriter()
-        tm.that(writer.needs_base64_encoding("normal ascii value"), eq=False)
-        tm.that(writer.needs_base64_encoding("john@example.com"), eq=False)
+        tests.tm.that(writer.needs_base64_encoding("normal ascii value"), eq=False)
+        tests.tm.that(writer.needs_base64_encoding("john@example.com"), eq=False)
 
     @staticmethod
     def test_write_base64_encoded_attribute(tmp_path: Path) -> None:
@@ -372,21 +373,21 @@ class TestsFlextTargetLdifWriterOutput:
         content = output_file.read_text(encoding="utf-8")
         if "description:: " not in content:
             msg = f"Expected {'description:: '} in {content}"
-            tm.reject(msg)
-        tm.that(content, has="cn:: ")
+            tests.tm.reject(msg)
+        tests.tm.that(content, has="cn:: ")
         for line in content.split("\n"):
             if line.startswith("description:: "):
                 encoded = line.split(":: ")[1]
                 decoded = base64.b64decode(encoded).decode("utf-8")
                 if decoded != " starts with space":
                     msg = f"Expected {' starts with space'}, got {decoded}"
-                    tm.reject(msg)
+                    tests.tm.reject(msg)
             elif line.startswith("cn:: "):
                 encoded = line.split(":: ")[1]
                 decoded = base64.b64decode(encoded).decode("utf-8")
                 if decoded != "José":
                     msg = f"Expected {'José'}, got {decoded}"
-                    tm.reject(msg)
+                    tests.tm.reject(msg)
 
     @staticmethod
     def test_force_base64_encoding(tmp_path: Path) -> None:
@@ -402,8 +403,8 @@ class TestsFlextTargetLdifWriterOutput:
         content = output_file.read_text(encoding="utf-8")
         if "uid:: " not in content:
             msg = f"Expected {'uid:: '} in {content}"
-            tm.reject(msg)
-        tm.that(content, has="cn:: ")
+            tests.tm.reject(msg)
+        tests.tm.that(content, has="cn:: ")
 
     @staticmethod
     def test_short_line_no_wrapping(tmp_path: Path) -> None:
@@ -417,7 +418,7 @@ class TestsFlextTargetLdifWriterOutput:
         lines = content.strip().split("\n")
         if "short line" not in lines:
             msg = f"Expected {'short line'} in {lines}"
-            tm.reject(msg)
+            tests.tm.reject(msg)
 
     @staticmethod
     def test_long_line_wrapping(tmp_path: Path) -> None:
@@ -446,10 +447,10 @@ class TestsFlextTargetLdifWriterOutput:
             expected_len = EXPECTED_WRAPPED_LINE_LENGTH
             if len(wrapped_lines[0]) != expected_len:
                 msg = f"Expected {expected_len}, got {len(wrapped_lines[0])}"
-                tm.reject(msg)
+                tests.tm.reject(msg)
             for line in wrapped_lines[1:]:
                 if line:
-                    tm.that(line.startswith(" "))
+                    tests.tm.that(line.startswith(" "))
 
     @staticmethod
     def test_custom_line_length() -> None:
@@ -458,7 +459,7 @@ class TestsFlextTargetLdifWriterOutput:
         expected_len = CUSTOM_LINE_LENGTH
         if writer.line_length != expected_len:
             msg = f"Expected {expected_len}, got {writer.line_length}"
-            tm.reject(msg)
+            tests.tm.reject(msg)
 
     @staticmethod
     def test_header_with_timestamps(tmp_path: Path) -> None:
@@ -473,8 +474,8 @@ class TestsFlextTargetLdifWriterOutput:
         content = output_file.read_text(encoding="utf-8")
         if "version: 1" not in content:
             msg = f"Expected {'version: 1'} in {content}"
-            tm.reject(msg)
-        tm.that(content, has="# Generated on:")
+            tests.tm.reject(msg)
+        tests.tm.that(content, has="# Generated on:")
 
     @staticmethod
     def test_header_without_timestamps(tmp_path: Path) -> None:
@@ -489,8 +490,8 @@ class TestsFlextTargetLdifWriterOutput:
         content = output_file.read_text(encoding="utf-8")
         if "version: 1" not in content:
             msg = f"Expected {'version: 1'} in {content}"
-            tm.reject(msg)
-        tm.that(content, lacks="# Generated on:")
+            tests.tm.reject(msg)
+        tests.tm.that(content, lacks="# Generated on:")
 
 
 @c.Tests.MARK.usefixtures("isolate_working_directory")
@@ -509,7 +510,7 @@ class TestsFlextTargetLdifWriterDn:
             msg: str = (
                 f"Expected {'uid=jdoe,ou=engineering,dc=example,dc=com'}, got {dn}"
             )
-            tm.reject(msg)
+            tests.tm.reject(msg)
 
     @staticmethod
     def testgenerate_dn_missing_field() -> None:
@@ -518,9 +519,9 @@ class TestsFlextTargetLdifWriterDn:
             dn_template="uid={uid},ou={department},dc=example,dc=com",
         )
         record = {"uid": "jdoe"}
-        with u.Tests.raises(FlextTargetLdifWriterError) as exc_info:
+        with tests.u.Tests.raises(tests.FlextTargetLdifWriterError) as exc_info:
             writer.generate_dn(record)
         if "Missing required field for DN generation" not in str(exc_info.value):
             expected = "Missing required field for DN generation"
             msg = f"Expected {expected!r} in {exc_info.value!s}"
-            tm.reject(msg)
+            tests.tm.reject(msg)
