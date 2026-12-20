@@ -20,14 +20,14 @@
   Typed
 - Project class: `integration`
 - Keywords: `data-loading`, `enterprise`, `etl`, `flext`, `singer`, `target`, `typed`
-- Main facades: `FlextTargetLdif`, `FlextTargetLdifCli`, `FlextTargetLdifConfig`,
-  `FlextTargetLdifConstants`, `FlextTargetLdifModels`, `FlextTargetLdifProtocols`,
-  `FlextTargetLdifService`, `FlextTargetLdifServiceRuntime` (+7 more)
-- Alias exports: `c`, `d`, `e`, `h`, `m`, `p`, `r`, `s`, `t`, `u`, `x`
-- Public symbol exports: `FlextTargetLdif`, `FlextTargetLdifCli`,
-  `FlextTargetLdifConfig`, `FlextTargetLdifConstants`, `FlextTargetLdifModels`,
-  `FlextTargetLdifProtocols`, `FlextTargetLdifService`, `FlextTargetLdifServiceRuntime`,
-  `FlextTargetLdifSettings`, `FlextTargetLdifSink` (+9 more)
+- Main facades: `FlextTargetLdifVersion`, `FlextTargetLdifConfig`,
+  `FlextTargetLdifSettings`, `FlextTargetLdifService`, `FlextTargetLdifCli`,
+  `FlextTargetLdifConstants`, `FlextTargetLdifWriterError`, `FlextTargetLdifModels` (+7
+  more)
+- Alias exports: `c`, `m`, `p`, `t`, `u`, `d`, `e`, `h`, `r`, `s`, `x`
+- Public symbol exports: `FlextTargetLdifVersion`, `FlextTargetLdifConfig`, `config`,
+  `FlextTargetLdifSettings`, `settings`, `FlextTargetLdifService`, `target_ldif`,
+  `FlextTargetLdifCli`, `main`, `FlextTargetLdifConstants` (+9 more)
 - Exported module shortcuts: *none*
 - Generated module pages: `12`
 
