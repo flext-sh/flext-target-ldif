@@ -106,8 +106,8 @@ class FlextTargetLdifSettings(FlextMeltanoSettings):
         )
 
 
-if TYPE_CHECKING:
-    settings: FlextTargetLdifSettings
+settings: FlextTargetLdifSettings
+"""The process-wide validated settings singleton; resolved on first read."""
 
 
 def __getattr__(name: str) -> FlextTargetLdifSettings:
