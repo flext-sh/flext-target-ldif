@@ -12,8 +12,7 @@ from typing import TYPE_CHECKING
 
 from flext_meltano import u
 
-import flext_target_ldif
-from flext_target_ldif import FlextTargetLdifWriter, p, t
+from flext_target_ldif import FlextTargetLdifWriter, c, p, t
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -145,19 +144,19 @@ class FlextTargetLdifSink:
         if self._output_file is None:
             output_path_raw = self._config.get(
                 "output_path",
-                flext_target_ldif.c.TargetLdif.DEFAULT_OUTPUT_PATH,
+                c.TargetLdif.DEFAULT_OUTPUT_PATH,
             )
             output_path_str = (
                 output_path_raw
                 if isinstance(output_path_raw, str)
-                else flext_target_ldif.c.TargetLdif.DEFAULT_OUTPUT_PATH
+                else c.TargetLdif.DEFAULT_OUTPUT_PATH
             )
             output_path = Path(output_path_str)
             safe_name = "".join(
                 ch for ch in self.stream_name if ch.isalnum() or ch in "-_"
             ).strip()
             if not safe_name:
-                safe_name = flext_target_ldif.c.ProcessingMode.STREAM
+                safe_name = c.ProcessingMode.STREAM
             filename = f"{safe_name}.ldif"
             self._output_file = output_path / filename
         return self._output_file

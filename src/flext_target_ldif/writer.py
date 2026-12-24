@@ -11,8 +11,7 @@ from collections.abc import Mapping, MutableMapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, TextIO, override
 
-import flext_target_ldif
-from flext_target_ldif import FlextTargetLdifWriterError, c, t
+from flext_target_ldif import FlextTargetLdifWriterError, c, e, r, t, u
 
 if TYPE_CHECKING:
     from typing import ClassVar, Self
@@ -119,15 +118,13 @@ class FlextTargetLdifWriter:
             if self._file_handle is not None:
                 self._file_handle.close()
                 self._file_handle = None
-            return flext_target_ldif.r[bool].ok(value=True)
+            return r[bool].ok(value=True)
 
         try:
             return _run_close()
         except c.Meltano.SINGER_SAFE_EXCEPTIONS as exc:
             self._file_handle = None
-            return flext_target_ldif.e.fail_operation(
-                "close LDIF file", exc, result_type=flext_target_ldif.r[bool]
-            )
+            return e.fail_operation("close LDIF file", exc, result_type=r[bool])
 
     def open(self) -> p.Result[bool]:
         """Open the output file for writing.
@@ -139,11 +136,9 @@ class FlextTargetLdifWriter:
         try:
             self.output_file.parent.mkdir(parents=True, exist_ok=True)
             self._file_handle = self.output_file.open("w", encoding=c.DEFAULT_ENCODING)
-            return flext_target_ldif.r[bool].ok(value=True)
+            return r[bool].ok(value=True)
         except c.Meltano.SINGER_SAFE_EXCEPTIONS as exc:
-            return flext_target_ldif.e.fail_operation(
-                "open LDIF file", exc, result_type=flext_target_ldif.r[bool]
-            )
+            return e.fail_operation("open LDIF file", exc, result_type=r[bool])
 
     def write_record(self, record: t.JsonMapping) -> p.Result[bool]:
         """Write a record to the LDIF file buffer.
@@ -163,21 +158,19 @@ class FlextTargetLdifWriter:
             if self._file_handle is None:
                 open_result = self.open()
                 if not open_result.success:
-                    return flext_target_ldif.e.fail_operation(
+                    return e.fail_operation(
                         "write record",
                         open_result.error,
-                        result_type=flext_target_ldif.r[bool],
+                        result_type=r[bool],
                     )
             self._records.append(dict(record))
             self._record_count += 1
-            return flext_target_ldif.r[bool].ok(value=True)
+            return r[bool].ok(value=True)
 
         try:
             return _run_write_record()
         except FlextTargetLdifWriter._SAFE_EXCEPTIONS as exc:
-            return flext_target_ldif.e.fail_operation(
-                "write record", exc, result_type=flext_target_ldif.r[bool]
-            )
+            return e.fail_operation("write record", exc, result_type=r[bool])
 
     def _convert_record_to_entry(
         self,
@@ -274,7 +267,7 @@ class FlextTargetLdifWriter:
         with self.output_file.open("w", encoding=c.DEFAULT_ENCODING) as f:
             f.write("version: 1\n")
             if self.include_timestamps:
-                f.write(f"# Generated on: {flext_target_ldif.u.now().isoformat()}\n")
+                f.write(f"# Generated on: {u.now().isoformat()}\n")
             f.write("\n")
             for entry in self._ldif_entries:
                 dn_obj = entry.get("dn", "")

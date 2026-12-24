@@ -9,8 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, override
 
-import flext_meltano
-from flext_meltano import u
+from flext_meltano import FlextMeltanoSingerSdk, u
 
 from flext_target_ldif import FlextTargetLdifSink, c, t
 
@@ -23,12 +22,12 @@ if TYPE_CHECKING:
 class FlextTargetLdifServiceRuntime:
     """Service-runtime helpers used by the target-ldif facade."""
 
-    class Target(flext_meltano.FlextMeltanoSingerSdk.SingerTargetBase):
+    class Target(FlextMeltanoSingerSdk.SingerTargetBase):
         """Minimal Singer target used by the service facade."""
 
         name = c.TargetLdif.TARGET_NAME
 
-    class Sink(flext_meltano.FlextMeltanoSingerSdk.SingerSinkBase):
+    class Sink(FlextMeltanoSingerSdk.SingerSinkBase):
         """Singer sink adapter delegating to the LDIF runtime sink."""
 
         name = "target-ldif-sink"
@@ -40,7 +39,7 @@ class FlextTargetLdifServiceRuntime:
             cls,
             *,
             runtime_sink: FlextTargetLdifSink,
-            target: flext_meltano.FlextMeltanoSingerSdk.SingerTargetBase,
+            target: FlextMeltanoSingerSdk.SingerTargetBase,
             stream_name: str,
             schema: MutableMapping[str, t.JsonValue],
             key_properties: Sequence[str],

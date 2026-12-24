@@ -15,11 +15,9 @@ if TYPE_CHECKING:
     from flext_target_ldif._models.config import FlextTargetLdifModelsConfig
 
 
-__all__: tuple[str, ...] = ("FlextTargetLdifModelsConfig",)
+_LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
+    "FlextTargetLdifModelsConfig": ".config",
+}
+__all__ = ("FlextTargetLdifModelsConfig",)
 
-install_lazy_exports(
-    __name__,
-    globals(),
-    {"FlextTargetLdifModelsConfig": ".config"},
-    public_exports=__all__,
-)
+install_lazy_exports(__name__, globals(), _LAZY_IMPORTS)

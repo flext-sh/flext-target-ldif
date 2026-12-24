@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from flext_tests import FlextTestsSettings
 
-from flext_target_ldif import FlextTargetLdifSettings
+from tests import FlextTargetLdifSettings
 
 
 class TestsFlextTargetLdifSettings(FlextTargetLdifSettings, FlextTestsSettings):
