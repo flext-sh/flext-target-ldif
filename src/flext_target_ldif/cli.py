@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import flext_target_ldif
+from flext_target_ldif import FlextTargetLdifService
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -30,7 +30,7 @@ class FlextTargetLdifCli:
 
         """
         _ = cls
-        exit_code: int = flext_target_ldif.FlextTargetLdifService().cli_main(args)
+        exit_code: int = FlextTargetLdifService().cli_main(args)
         return exit_code
 
 

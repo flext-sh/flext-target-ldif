@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from flext_tests import FlextTestsModels
 
-from flext_target_ldif import FlextTargetLdifModels
+from tests import FlextTargetLdifModels
 
 
 class TestsFlextTargetLdifModels(FlextTestsModels, FlextTargetLdifModels):

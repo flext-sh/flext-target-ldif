@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-import tests
+from tests import u
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -30,5 +30,5 @@ def isolate_working_directory(tmp_path: Path) -> Generator[None]:
 
     The shared test scope restores the original directory during teardown.
     """
-    with tests.u.Tests.scope(cwd=tmp_path):
+    with u.Tests.scope(cwd=tmp_path):
         yield
