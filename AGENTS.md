@@ -17,9 +17,8 @@ Singer **target** (loader) writing LDIF output. Thin driver over `flext-meltano`
 ```text
 src/flext_target_ldif/
 ├── api.py            # FlextTargetLdifService(FlextMeltanoTargetServiceBase)
-├── target.py         # FlextTargetLdif — config merge, output-dir creation, sink selection
-├── writer.py         # LDIF writer (serialization)
-├── cli.py errors.py
+├── sink.py           # FlextTargetLdifSink — one LDIF file per stream and run
+├── cli.py
 ├── constants.py typings.py protocols.py models.py utilities.py   # AUTO-GENERATED facets
 └── _utilities/
 ```
@@ -29,13 +28,14 @@ src/flext_target_ldif/
 | Symbol                   | Kind   | Location    | Role                                           |
 | ------------------------ | ------ | ----------- | ---------------------------------------------- |
 | `FlextTargetLdifService` | class  | `api.py`    | `FlextMeltanoTargetServiceBase`                |
-| `FlextTargetLdif`        | class  | `target.py` | config merge + sink selection                  |
-| writer                   | module | `writer.py` | LDIF serialization (delegates to `flext-ldif`) |
+| `FlextTargetLdifSink`    | class  | `sink.py`   | record to entry; `flext-ldif` owns the text    |
 
 ## Anti-Patterns / Gotchas
 
-- `target.py` persists merged settings in `self._config`; **sink/config code must not
-  read an unbound bare `settings`** (a known settings-fallout bug pattern).
+- **A run never writes over the file of another run.** The name carries `{timestamp}`; with
+  a fixed `file_naming_pattern` the second run fails instead of erasing the first file.
+- The sink raises when it cannot store a record. A hidden failure moves the saved
+  position, and no later run sends that record again (ADR-006).
 
 ## Conventions (specific to this package)
 

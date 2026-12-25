@@ -28,18 +28,17 @@ class FlextTargetLdifSettings(FlextMeltanoSettings):
     class _TargetLdif(m.StrictModel):
         """Namespaced LDIF target settings."""
 
-        output_file: Annotated[str, m.Field(description="Output LDIF filename")] = (
-            "output.ldif"
-        )
         output_path: Annotated[str, m.Field(description="Output directory path")] = (
             "./output"
         )
         file_naming_pattern: Annotated[
             str,
             m.Field(
-                description="Pattern for generated filenames",
+                description=(
+                    "File name of a stream; {timestamp} gives each run its own file"
+                ),
             ),
-        ] = "{stream_name}.ldif"
+        ] = "{stream_name}_{timestamp}.ldif"
         dn_template: Annotated[
             str,
             m.Field(
@@ -52,27 +51,6 @@ class FlextTargetLdifSettings(FlextMeltanoSettings):
                 description="Source-to-LDIF attribute mapping",
             ),
         ] = m.Field(default_factory=dict[str, str])
-        ldif_options: Annotated[
-            Mapping[str, str], m.Field(description="Raw LDIF formatter options")
-        ] = m.Field(default_factory=dict[str, str])
-        schema_validation: Annotated[
-            bool,
-            m.Field(
-                description="Enable schema validation for transformed records",
-            ),
-        ] = True
-        line_length: Annotated[
-            int, m.Field(ge=1, description="LDIF line wrap length")
-        ] = 78
-        base64_encode: Annotated[
-            bool, m.Field(description="Force base64 encoding for all values")
-        ] = False
-        include_timestamps: Annotated[
-            bool,
-            m.Field(
-                description="Include timestamp metadata in generated entries",
-            ),
-        ] = True
 
         @m.model_validator(mode="after")
         def _validate_domain_rules(self) -> FlextTargetLdifSettings._TargetLdif:
@@ -82,13 +60,9 @@ class FlextTargetLdifSettings(FlextMeltanoSettings):
                 The resulting ``FlextTargetLdifSettings._TargetLdif``.
 
             Raises:
-                ValueError: If the output file, the output path, or the
-                    DN template is empty.
+                ValueError: If the output path or the DN template is empty.
 
             """
-            if not self.output_file.strip():
-                msg = "Output file cannot be empty"
-                raise ValueError(msg)
             if not self.output_path.strip():
                 msg = "output_path cannot be empty"
                 raise ValueError(msg)

@@ -13,7 +13,7 @@ from typing import Annotated, ClassVar
 
 from flext_meltano import FlextMeltanoTargetServiceBase
 
-from flext_target_ldif import FlextTargetLdifServiceRuntime, c, m, p, t
+from flext_target_ldif import FlextTargetLdifSink, c, m, p, t
 
 
 class FlextTargetLdifService(FlextMeltanoTargetServiceBase):
@@ -23,9 +23,7 @@ class FlextTargetLdifService(FlextMeltanoTargetServiceBase):
         c.TargetLdif.TARGET_NAME
     )
 
-    sink_factory: ClassVar[p.Meltano.SinkFactory] = (
-        FlextTargetLdifServiceRuntime.create_sink
-    )
+    sink_factory: ClassVar[p.Meltano.SinkFactory] = FlextTargetLdifSink
 
 
 target_ldif: FlextTargetLdifService

@@ -22,14 +22,14 @@
 - Keywords: `data-loading`, `enterprise`, `etl`, `flext`, `singer`, `target`, `typed`
 - Main facades: `FlextTargetLdifVersion`, `FlextTargetLdifConfig`,
   `FlextTargetLdifSettings`, `FlextTargetLdifService`, `FlextTargetLdifCli`,
-  `FlextTargetLdifConstants`, `FlextTargetLdifWriterError`, `FlextTargetLdifModels` (+7
+  `FlextTargetLdifConstants`, `FlextTargetLdifModels`, `FlextTargetLdifProtocols` (+3
   more)
 - Alias exports: `c`, `m`, `p`, `t`, `u`, `d`, `e`, `h`, `r`, `s`, `x`
 - Public symbol exports: `FlextTargetLdifVersion`, `FlextTargetLdifConfig`, `config`,
   `FlextTargetLdifSettings`, `settings`, `FlextTargetLdifService`, `target_ldif`,
-  `FlextTargetLdifCli`, `main`, `FlextTargetLdifConstants` (+9 more)
+  `FlextTargetLdifCli`, `main`, `FlextTargetLdifConstants` (+5 more)
 - Exported module shortcuts: *none*
-- Generated module pages: `12`
+- Generated module pages: `8`
 
 ## Next Pages
 

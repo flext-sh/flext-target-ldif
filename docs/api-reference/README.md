@@ -29,7 +29,7 @@ This section is generated from public exports and real docstrings.
 
 - Primary facades: `FlextTargetLdifVersion`, `FlextTargetLdifConfig`,
   `FlextTargetLdifSettings`, `FlextTargetLdifService`, `FlextTargetLdifCli`,
-  `FlextTargetLdifConstants` (+9 more)
-- Generated module pages: `12`
+  `FlextTargetLdifConstants` (+5 more)
+- Generated module pages: `8`
 
 Back to [project docs](../index.md).
