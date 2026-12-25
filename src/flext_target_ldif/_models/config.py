@@ -18,7 +18,7 @@ class FlextTargetLdifModelsConfig:
         model_config = m.ConfigDict(extra="ignore")
 
         class ConfigNamespace(m.BaseModel):
-            """Open namespace loaded from ``config/target_ldif.yaml``."""
+            """Open namespace loaded from ``config/target-ldif.yaml``."""
 
             model_config = m.ConfigDict(frozen=True, extra="allow")
 

@@ -1,4 +1,4 @@
-"""LDIF runtime sink for the target-ldif Singer target.
+"""LDIF sink of the target-ldif Singer target.
 
 Copyright (c) 2026 FLEXT Team. All rights reserved.
 SPDX-License-Identifier: MIT
@@ -6,160 +6,139 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from flext_meltano import u
+from flext_ldif import ldif
 
-from flext_target_ldif import FlextTargetLdifWriter, c, p, t
+from flext_target_ldif import FlextTargetLdifSettings, settings, u
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import MutableSequence
+
+    from flext_target_ldif import p, t
 
 
 class FlextTargetLdifSink:
-    """Singer sink writing stream records to one LDIF file per stream."""
+    """Writes the records of one stream to one LDIF file of this run.
 
-    logger: p.Logger = u.fetch_logger(__name__)
+    ``flext-ldif`` owns the entry and its text. A new run never opens the file of an
+    earlier run: an incremental run carries only new records, and writing over the
+    earlier file would lose the others.
+    """
 
     def __init__(
         self,
-        target_config: t.JsonMapping,
+        *,
         stream_name: str,
         schema: t.JsonMapping,
-        key_properties: Sequence[str] | None = None,
+        key_properties: t.StrSequence,
+        target_config: t.JsonMapping,
     ) -> None:
-        """Initialize the LDIF sink.
+        """Bind the sink to its stream and to the file of this run.
 
         Args:
-            target_config: Merged target configuration mapping.
-            stream_name: Name of the Singer stream this sink drains.
-            schema: Singer schema for the stream.
-            key_properties: Singer key properties for the stream.
+            stream_name: Name of the Singer stream.
+            schema: Singer schema of the stream.
+            key_properties: Key properties of the stream.
+            target_config: Flat target configuration; it wins over the settings.
 
         """
-        self._config = target_config
         self.stream_name = stream_name
         self.schema = schema
-        self.key_properties = key_properties or []
-        self._ldif_writer: FlextTargetLdifWriter | None = None
-        self._output_file: Path | None = None
+        self.key_properties = key_properties
+        self.settings = FlextTargetLdifSettings.model_validate({
+            "TargetLdif": {
+                **settings.TargetLdif.model_dump(),
+                **target_config,
+            },
+        }).TargetLdif
+        self.path = Path(self.settings.output_path) / (
+            self.settings.file_naming_pattern.format(
+                stream_name="".join(
+                    char if char.isalnum() or char in "-_" else "_"
+                    for char in stream_name
+                ),
+                timestamp=u.now().strftime("%Y%m%dT%H%M%S%f"),
+            )
+        )
+        self._pending: MutableSequence[p.Ldif.Entry] = []
+        self._opened = False
 
-    @property
-    def ldif_writer(self) -> FlextTargetLdifWriter:
-        """The LDIF writer bound to this sink."""
-        return self._resolve_ldif_writer()
+    @staticmethod
+    def start_drain() -> t.Meltano.MutableContainerValueMapping:
+        """Open a drain cycle.
 
-    def clean_up(self) -> None:
-        """Clean up resources when sink is finished."""
-        if self._ldif_writer:
-            result: p.Result[bool] = self._ldif_writer.close()
-            if not result.success:
-                self.logger.error(
-                    "Failed to close LDIF writer",
-                    error=result.error or "",
-                )
-            else:
-                self.logger.info(
-                    "LDIF file written",
-                    output_file=str(self._output_file),
-                )
+        Returns:
+            The drain context passed to ``process_batch``.
 
-    def process_batch(self, context: t.JsonMapping) -> None:
-        """Process a batch of records."""
-        if context:
-            context_dict = u.json_dict_adapter().validate_python(context)
-            self.logger.debug("Processing LDIF batch", context=context_dict)
-        self._resolve_ldif_writer()
+        """
+        return {}
 
     def process_record(
         self,
-        record: t.JsonMapping,
-        context: t.JsonMapping,
+        record: t.Meltano.MutableContainerValueMapping,
+        context: t.Meltano.MutableContainerValueMapping,
     ) -> None:
-        """Process a single record and write to LDIF.
+        """Turn one record into an entry and keep it until the next drain.
 
         Args:
-            record: Singer record payload to write.
-            context: Singer record context metadata.
+            record: Singer record payload.
+            context: Singer record context, unused.
 
         Raises:
-            RuntimeError: If the LDIF writer rejects the record.
+            ValueError: If the record does not make a valid entry.
 
         """
-        if context:
-            context_dict = u.json_dict_adapter().validate_python(context)
-            self.logger.debug("Processing LDIF record", context=context_dict)
-        ldif_writer = self._resolve_ldif_writer()
-        result: p.Result[bool] = ldif_writer.write_record(record)
-        if not result.success:
-            msg: str = f"Failed to write LDIF record: {result.error}"
-            raise RuntimeError(msg)
-
-    def _resolve_ldif_writer(self) -> FlextTargetLdifWriter:
-        """Resolve the LDIF writer for this sink, creating it on first use.
-
-        Returns:
-            The LDIF writer configured from the target configuration.
-
-        """
-        if self._ldif_writer is None:
-            output_file = self._resolve_output_file()
-            raw_ldif_options = self._config.get("ldif_options", {})
-            ldif_options: t.JsonMapping = {}
-            if isinstance(raw_ldif_options, Mapping):
-                ldif_options = u.json_mapping_adapter().validate_python(
-                    raw_ldif_options,
+        _ = context
+        payload = u.json_mapping_adapter().validate_python(record)
+        try:
+            dn = self.settings.dn_template.format(**payload)
+        except KeyError as exc:
+            msg = f"a record of {self.stream_name} has no {exc} for its DN"
+            raise ValueError(msg) from exc
+        entry = ldif.create_entry(
+            dn,
+            {
+                self.settings.attribute_mapping.get(name, name): (
+                    [str(item) for item in value]
+                    if isinstance(value, list)
+                    else [str(value)]
                 )
-            raw_dn_template = self._config.get("dn_template")
-            dn_template: str | None = (
-                raw_dn_template if isinstance(raw_dn_template, str) else None
-            )
-            raw_attribute_mapping = self._config.get("attribute_mapping", {})
-            attribute_mapping: Mapping[str, str] = {}
-            if isinstance(raw_attribute_mapping, Mapping):
-                attribute_mapping = {
-                    key: value
-                    for key, value in raw_attribute_mapping.items()
-                    if isinstance(value, str)
-                }
-            self._ldif_writer = FlextTargetLdifWriter(
-                output_file=output_file,
-                ldif_options=ldif_options,
-                dn_template=dn_template,
-                attribute_mapping=attribute_mapping,
-                schema=self.schema,
-            )
-        return self._ldif_writer
+                for name, value in payload.items()
+                if name != "dn" and value is not None
+            },
+        )
+        if entry.failure:
+            raise ValueError(entry.error)
+        self._pending.append(entry.value)
 
-    def _resolve_output_file(self) -> Path:
-        """Resolve the output file path for this stream.
+    def process_batch(self, context: t.Meltano.MutableContainerValueMapping) -> None:
+        """Append the pending entries to the file of this run.
 
-        Returns:
-            The output file path derived from the configured output
-            directory and sanitized stream name.
+        The first batch creates the file and fails if it already exists.
+
+        Args:
+            context: Singer batch context, unused.
+
+        Raises:
+            ValueError: If the entries have no LDIF text.
 
         """
-        if self._output_file is None:
-            output_path_raw = self._config.get(
-                "output_path",
-                c.TargetLdif.DEFAULT_OUTPUT_PATH,
-            )
-            output_path_str = (
-                output_path_raw
-                if isinstance(output_path_raw, str)
-                else c.TargetLdif.DEFAULT_OUTPUT_PATH
-            )
-            output_path = Path(output_path_str)
-            safe_name = "".join(
-                ch for ch in self.stream_name if ch.isalnum() or ch in "-_"
-            ).strip()
-            if not safe_name:
-                safe_name = c.ProcessingMode.STREAM
-            filename = f"{safe_name}.ldif"
-            self._output_file = output_path / filename
-        return self._output_file
+        _ = context
+        if not self._pending:
+            return
+        text = ldif.write_to_string(self._pending)
+        if text.failure:
+            raise ValueError(text.error)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.path.open("a" if self._opened else "x", encoding="utf-8") as output:
+            output.write(text.value if self._opened else f"version: 1\n\n{text.value}")
+        self._opened = True
+
+    def mark_drained(self) -> None:
+        """Forget the entries already written."""
+        self._pending.clear()
 
 
 __all__: list[str] = ["FlextTargetLdifSink"]

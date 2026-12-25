@@ -30,33 +30,25 @@ if TYPE_CHECKING:
     from flext_target_ldif.api import FlextTargetLdifService, target_ldif
     from flext_target_ldif.cli import FlextTargetLdifCli, main
     from flext_target_ldif.constants import FlextTargetLdifConstants, c
-    from flext_target_ldif.errors import FlextTargetLdifWriterError
     from flext_target_ldif.models import FlextTargetLdifModels, m
     from flext_target_ldif.protocols import FlextTargetLdifProtocols, p
-    from flext_target_ldif.service_runtime import FlextTargetLdifServiceRuntime
     from flext_target_ldif.sink import FlextTargetLdifSink
-    from flext_target_ldif.target import FlextTargetLdif
     from flext_target_ldif.typings import FlextTargetLdifTypes, t
     from flext_target_ldif.utilities import FlextTargetLdifUtilities, u
-    from flext_target_ldif.writer import FlextTargetLdifWriter
 
 
 _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
-    "FlextTargetLdif": ".target",
     "FlextTargetLdifCli": ".cli",
     "FlextTargetLdifConfig": "._config",
     "FlextTargetLdifConstants": ".constants",
     "FlextTargetLdifModels": ".models",
     "FlextTargetLdifProtocols": ".protocols",
     "FlextTargetLdifService": ".api",
-    "FlextTargetLdifServiceRuntime": ".service_runtime",
     "FlextTargetLdifSettings": "._settings",
     "FlextTargetLdifSink": ".sink",
     "FlextTargetLdifTypes": ".typings",
     "FlextTargetLdifUtilities": ".utilities",
     "FlextTargetLdifVersion": ".__version__",
-    "FlextTargetLdifWriter": ".writer",
-    "FlextTargetLdifWriterError": ".errors",
     "__author__": ".__version__",
     "__author_email__": ".__version__",
     "__description__": ".__version__",
@@ -82,21 +74,17 @@ _LAZY_IMPORTS: dict[str, str | tuple[str, str]] = {
     "x": "flext_meltano",
 }
 __all__ = (
-    "FlextTargetLdif",
     "FlextTargetLdifCli",
     "FlextTargetLdifConfig",
     "FlextTargetLdifConstants",
     "FlextTargetLdifModels",
     "FlextTargetLdifProtocols",
     "FlextTargetLdifService",
-    "FlextTargetLdifServiceRuntime",
     "FlextTargetLdifSettings",
     "FlextTargetLdifSink",
     "FlextTargetLdifTypes",
     "FlextTargetLdifUtilities",
     "FlextTargetLdifVersion",
-    "FlextTargetLdifWriter",
-    "FlextTargetLdifWriterError",
     "__author__",
     "__author_email__",
     "__description__",
